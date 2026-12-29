@@ -20,6 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import VideoDirectionAdvisor from "./VideoDirectionAdvisor";
 
 interface KeywordExplorerTabProps {
   country: CountryCode;
@@ -31,6 +32,13 @@ interface KeywordExplorerTabProps {
     item: KeywordSuggestionItem,
     projectId: number
   ) => Promise<void>;
+  onSaveDirectionToProject: (params: {
+    projectId: number;
+    title: string;
+    estimatedRpm: number;
+    notes: string;
+    country: CountryCode;
+  }) => Promise<void>;
   onQuotaChanged: () => void;
 }
 
@@ -41,6 +49,7 @@ export default function KeywordExplorerTab({
   onJumpToOutlierSearch,
   onInspectKeywordWithAi,
   onSaveKeywordToProject,
+  onSaveDirectionToProject,
   onQuotaChanged,
 }: KeywordExplorerTabProps) {
   const [seed, setSeed] = useState("roman empire");
@@ -378,6 +387,17 @@ export default function KeywordExplorerTab({
         <div className="rounded-xl border border-white/10 bg-[#11161f] px-4 py-2.5 text-xs text-[#d0d7e2]">
           {statusBanner}
         </div>
+      )}
+
+      {/* Video Production Directions synthesized from discovered keywords */}
+      {!miningLoading && filteredItems.length > 0 && (
+        <VideoDirectionAdvisor
+          query={seed}
+          country={country}
+          keywords={filteredItems}
+          projects={projects}
+          onSaveDirectionToProject={onSaveDirectionToProject}
+        />
       )}
 
       {/* Filter + CSV Export Bar */}

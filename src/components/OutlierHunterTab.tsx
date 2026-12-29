@@ -33,6 +33,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import VideoDirectionAdvisor from "./VideoDirectionAdvisor";
 
 interface OutlierHunterTabProps {
   country: CountryCode;
@@ -41,6 +42,13 @@ interface OutlierHunterTabProps {
   presets: SavedPresetRecord[];
   onInspectVideo: (video: OutlierVideoResult) => void;
   onSaveToProject: (video: OutlierVideoResult, projectId: number) => Promise<void>;
+  onSaveDirectionToProject: (params: {
+    projectId: number;
+    title: string;
+    estimatedRpm: number;
+    notes: string;
+    country: CountryCode;
+  }) => Promise<void>;
   onAddToWatchlist: (video: OutlierVideoResult) => Promise<void>;
   onSavePreset: (name: string, filters: Record<string, unknown>) => Promise<void>;
   onDeletePreset: (id: number) => Promise<void>;
@@ -61,6 +69,7 @@ export default function OutlierHunterTab({
   presets,
   onInspectVideo,
   onSaveToProject,
+  onSaveDirectionToProject,
   onAddToWatchlist,
   onSavePreset,
   onDeletePreset,
@@ -530,6 +539,17 @@ export default function OutlierHunterTab({
         <div className="rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-xs text-[#fca5a5]">
           {errorMsg}
         </div>
+      )}
+
+      {/* AI & Data-Driven Video Production Directions synthesized from current Outlier results */}
+      {!loading && sortedResults.length > 0 && (
+        <VideoDirectionAdvisor
+          query={query}
+          country={country}
+          outliers={sortedResults}
+          projects={projects}
+          onSaveDirectionToProject={onSaveDirectionToProject}
+        />
       )}
 
       {/* Results Toolbar: View Toggle (1of10 Grid vs Excel Table), Sort & Export */}

@@ -232,6 +232,35 @@ export default function SearchKeyYouApp() {
     }
   };
 
+  const handleSaveDirectionToProject = async (params: {
+    projectId: number;
+    title: string;
+    estimatedRpm: number;
+    notes: string;
+    country: CountryCode;
+  }) => {
+    const res = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "save_item",
+        projectId: params.projectId,
+        itemType: "keyword",
+        titleOrKeyword: params.title,
+        country: params.country,
+        estimatedRpm: params.estimatedRpm,
+        notes: params.notes,
+        status: "idea",
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setProjects(data.projects ?? []);
+      setSavedItems(data.items ?? []);
+      showToast("Đã lưu Hướng làm video vào bảng Quản Lý Kênh!");
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Studio Header */}
@@ -447,6 +476,7 @@ export default function SearchKeyYouApp() {
             onSaveToProject={(video, projId) =>
               handleSaveVideoToProject(video, projId)
             }
+            onSaveDirectionToProject={handleSaveDirectionToProject}
             onAddToWatchlist={handleAddVideoChannelToWatchlist}
             onSavePreset={async (name, filters) => {
               await fetch("/api/settings", {
@@ -487,6 +517,7 @@ export default function SearchKeyYouApp() {
             onSaveKeywordToProject={(item, projId) =>
               handleSaveKeywordToProject(item, projId)
             }
+            onSaveDirectionToProject={handleSaveDirectionToProject}
             onQuotaChanged={() => void loadSettingsAndMeta()}
           />
         )}
