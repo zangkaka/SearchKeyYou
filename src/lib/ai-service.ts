@@ -228,16 +228,21 @@ Yêu cầu: replicatedIdeas có đúng 5 phương án xuất sắc, tự nhiên 
 
   try {
     let rawResponseText = "";
+    let actualModelUsed = settings.model;
 
     if (settings.provider === "gemini") {
       const requestedModel =
         !settings.model || settings.model === "gemini-2.5-flash"
-          ? "gemini-flash-latest"
+          ? "gemini-3-flash-preview"
           : settings.model;
-      const modelsToTry =
-        requestedModel === "gemini-flash-latest"
-          ? ["gemini-flash-latest"]
-          : [requestedModel, "gemini-flash-latest"];
+      const modelsToTry = Array.from(
+        new Set([
+          requestedModel,
+          "gemini-3-flash-preview",
+          "gemini-flash-lite-latest",
+          "gemini-flash-latest",
+        ])
+      );
 
       let geminiOk = false;
       for (const candidateModel of modelsToTry) {
@@ -256,21 +261,29 @@ Yêu cầu: replicatedIdeas có đúng 5 phương án xuất sắc, tự nhiên 
               responseMimeType: "application/json",
             },
           }),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(18000),
         });
 
         if (res.ok) {
           const data = (await res.json()) as {
             candidates?: Array<{
-              content?: { parts?: Array<{ text?: string }> };
+              content?: {
+                parts?: Array<{ text?: string; thought?: boolean }>;
+              };
             }>;
           };
-          rawResponseText =
-            data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-          geminiOk = true;
-          break;
+          const parts = data.candidates?.[0]?.content?.parts ?? [];
+          rawResponseText = parts
+            .filter((p) => !p.thought && typeof p.text === "string")
+            .map((p) => p.text)
+            .join("\n");
+          if (rawResponseText.trim()) {
+            actualModelUsed = candidateModel;
+            geminiOk = true;
+            break;
+          }
         }
-        if (res.status !== 404) {
+        if (![404, 429, 500, 503].includes(res.status)) {
           throw new Error(`Gemini HTTP ${res.status}`);
         }
       }
@@ -385,7 +398,7 @@ Yêu cầu: replicatedIdeas có đúng 5 phương án xuất sắc, tự nhiên 
             }))
           : fallback.replicatedIdeas,
       generatedBy: "ai",
-      modelUsed: settings.model,
+      modelUsed: actualModelUsed,
     };
 
     setCachedPayload(cacheKey, "ai_analysis", analysis, 72);

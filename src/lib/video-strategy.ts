@@ -115,16 +115,21 @@ ${keywordContext}`;
 
   try {
     let rawResponseText = "";
+    let actualModelUsed = settings.model;
 
     if (settings.provider === "gemini") {
       const requestedModel =
         !settings.model || settings.model === "gemini-2.5-flash"
-          ? "gemini-flash-latest"
+          ? "gemini-3-flash-preview"
           : settings.model;
-      const modelsToTry =
-        requestedModel === "gemini-flash-latest"
-          ? ["gemini-flash-latest"]
-          : [requestedModel, "gemini-flash-latest"];
+      const modelsToTry = Array.from(
+        new Set([
+          requestedModel,
+          "gemini-3-flash-preview",
+          "gemini-flash-lite-latest",
+          "gemini-flash-latest",
+        ])
+      );
 
       for (const candidateModel of modelsToTry) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -142,20 +147,26 @@ ${keywordContext}`;
               responseMimeType: "application/json",
             },
           }),
-          signal: AbortSignal.timeout(26000),
+          signal: AbortSignal.timeout(18000),
         });
 
         if (res.ok) {
           const data = (await res.json()) as {
             candidates?: Array<{
-              content?: { parts?: Array<{ text?: string }> };
+              content?: {
+                parts?: Array<{ text?: string; thought?: boolean }>;
+              };
             }>;
           };
-          rawResponseText =
-            data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-          break;
+          const parts = data.candidates?.[0]?.content?.parts ?? [];
+          rawResponseText = parts
+            .filter((p) => !p.thought && typeof p.text === "string")
+            .map((p) => p.text)
+            .join("\n");
+          actualModelUsed = candidateModel;
+          if (rawResponseText.trim()) break;
         }
-        if (res.status !== 404) {
+        if (![404, 429, 500, 503].includes(res.status)) {
           throw new Error(`Gemini HTTP ${res.status}`);
         }
       }
@@ -261,10 +272,7 @@ ${keywordContext}`;
       ),
       directions: aiDirections,
       generatedBy: "ai",
-      modelUsed:
-        settings.model === "gemini-2.5-flash"
-          ? "gemini-flash-latest"
-          : settings.model,
+      modelUsed: actualModelUsed,
     };
 
     setCachedPayload(cacheKey, "video_strategy", response, 48);
