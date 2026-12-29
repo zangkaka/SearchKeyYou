@@ -45,7 +45,7 @@ export default function SettingsTab({
   const handleProviderSwitch = (next: AISettingsRecord["provider"]) => {
     setProvider(next);
     if (next === "gemini") {
-      setModel("gemini-2.5-flash");
+      setModel("gemini-flash-latest");
       setBaseUrl("");
     } else if (next === "openai") {
       setModel("gpt-4o-mini");

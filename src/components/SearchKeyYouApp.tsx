@@ -60,7 +60,7 @@ export default function SearchKeyYouApp() {
     hasApiKey: false,
     maskedKey: "",
     baseUrl: "",
-    model: "gemini-2.5-flash",
+    model: "gemini-flash-latest",
     updatedAt: null,
   });
   const [cacheStats, setCacheStats] = useState({

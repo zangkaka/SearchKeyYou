@@ -230,35 +230,53 @@ Yêu cầu: replicatedIdeas có đúng 5 phương án xuất sắc, tự nhiên 
     let rawResponseText = "";
 
     if (settings.provider === "gemini") {
-      const model = settings.model || "gemini-2.5-flash";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(settings.rawApiKey)}`;
+      const requestedModel =
+        !settings.model || settings.model === "gemini-2.5-flash"
+          ? "gemini-flash-latest"
+          : settings.model;
+      const modelsToTry =
+        requestedModel === "gemini-flash-latest"
+          ? ["gemini-flash-latest"]
+          : [requestedModel, "gemini-flash-latest"];
 
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.7,
-            responseMimeType: "application/json",
-          },
-        }),
-        signal: AbortSignal.timeout(25000),
-      });
+      let geminiOk = false;
+      for (const candidateModel of modelsToTry) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          candidateModel
+        )}:generateContent?key=${encodeURIComponent(settings.rawApiKey)}`;
 
-      if (!res.ok) {
-        throw new Error(`Gemini HTTP ${res.status}`);
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.7,
+              responseMimeType: "application/json",
+            },
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{
+              content?: { parts?: Array<{ text?: string }> };
+            }>;
+          };
+          rawResponseText =
+            data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          geminiOk = true;
+          break;
+        }
+        if (res.status !== 404) {
+          throw new Error(`Gemini HTTP ${res.status}`);
+        }
       }
-      const data = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
-      rawResponseText =
-        data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      if (!geminiOk) {
+        throw new Error("Gemini model unavailable");
+      }
     } else {
       // OpenAI or OpenAI-compatible (OpenRouter, DeepSeek, Ollama, Groq...)
       const baseUrl =

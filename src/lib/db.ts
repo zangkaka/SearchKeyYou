@@ -82,7 +82,7 @@ export function getDb(): DatabaseSync {
       provider TEXT NOT NULL DEFAULT 'gemini',
       api_key TEXT NOT NULL DEFAULT '',
       base_url TEXT NOT NULL DEFAULT '',
-      model TEXT NOT NULL DEFAULT 'gemini-2.5-flash',
+      model TEXT NOT NULL DEFAULT 'gemini-flash-latest',
       updated_at TEXT
     );
 
@@ -179,7 +179,7 @@ export function getDb(): DatabaseSync {
   const defaultAiKey = envGeminiKey || envOpenAiKey || "";
   const defaultModel =
     process.env.AI_MODEL?.trim() ||
-    (defaultProvider === "openai" ? "gpt-4o-mini" : "gemini-2.5-flash");
+    (defaultProvider === "openai" ? "gpt-4o-mini" : "gemini-flash-latest");
 
   db.prepare(
     `INSERT OR IGNORE INTO ai_settings (id, provider, api_key, base_url, model)
@@ -190,6 +190,14 @@ export function getDb(): DatabaseSync {
     process.env.AI_BASE_URL?.trim() ?? "",
     defaultModel
   );
+
+  if (defaultAiKey) {
+    db.prepare(
+      `UPDATE ai_settings
+       SET provider = ?, api_key = ?, model = ?
+       WHERE id = 1 AND (api_key = '' OR model = 'gemini-2.5-flash')`
+    ).run(defaultProvider, defaultAiKey, defaultModel);
+  }
 
   // Auto-seed YouTube Data API v3 keys from YOUTUBE_API_KEYS or YOUTUBE_API_KEY env var
   const rawEnvYtKeys = [
