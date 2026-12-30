@@ -32,6 +32,7 @@ import {
   TrendingUp,
   UserPlus,
 } from "lucide-react";
+import type { ScriptStudioInput } from "@/lib/script-studio-shared";
 import { useEffect, useMemo, useState } from "react";
 import VideoDirectionAdvisor from "./VideoDirectionAdvisor";
 
@@ -49,6 +50,7 @@ interface OutlierHunterTabProps {
     notes: string;
     country: CountryCode;
   }) => Promise<void>;
+  onOpenScriptStudio: (req: ScriptStudioInput) => void;
   onAddToWatchlist: (video: OutlierVideoResult) => Promise<void>;
   onSavePreset: (name: string, filters: Record<string, unknown>) => Promise<void>;
   onDeletePreset: (id: number) => Promise<void>;
@@ -70,6 +72,7 @@ export default function OutlierHunterTab({
   onInspectVideo,
   onSaveToProject,
   onSaveDirectionToProject,
+  onOpenScriptStudio,
   onAddToWatchlist,
   onSavePreset,
   onDeletePreset,
@@ -549,6 +552,7 @@ export default function OutlierHunterTab({
           outliers={sortedResults}
           projects={projects}
           onSaveDirectionToProject={onSaveDirectionToProject}
+          onOpenScriptStudio={onOpenScriptStudio}
         />
       )}
 

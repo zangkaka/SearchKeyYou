@@ -25,10 +25,15 @@ import {
   TrendingUp,
   Play,
 } from "lucide-react";
+import type {
+  GeneratedScriptPackage,
+  ScriptStudioInput,
+} from "@/lib/script-studio-shared";
 import { useCallback, useEffect, useState } from "react";
 import KeywordExplorerTab from "./KeywordExplorerTab";
 import OutlierHunterTab from "./OutlierHunterTab";
 import ProjectsKanbanTab from "./ProjectsKanbanTab";
+import ScriptStudioModal from "./ScriptStudioModal";
 import SettingsTab from "./SettingsTab";
 import TrendsBreakoutTab from "./TrendsBreakoutTab";
 import VideoInspectorDrawer, {
@@ -83,6 +88,8 @@ export default function SearchKeyYouApp() {
   const [inspectTarget, setInspectTarget] = useState<InspectTarget | null>(
     null
   );
+  const [scriptStudioRequest, setScriptStudioRequest] =
+    useState<ScriptStudioInput | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -477,6 +484,7 @@ export default function SearchKeyYouApp() {
               handleSaveVideoToProject(video, projId)
             }
             onSaveDirectionToProject={handleSaveDirectionToProject}
+            onOpenScriptStudio={(req) => setScriptStudioRequest(req)}
             onAddToWatchlist={handleAddVideoChannelToWatchlist}
             onSavePreset={async (name, filters) => {
               await fetch("/api/settings", {
@@ -518,6 +526,7 @@ export default function SearchKeyYouApp() {
               handleSaveKeywordToProject(item, projId)
             }
             onSaveDirectionToProject={handleSaveDirectionToProject}
+            onOpenScriptStudio={(req) => setScriptStudioRequest(req)}
             onQuotaChanged={() => void loadSettingsAndMeta()}
           />
         )}
@@ -574,6 +583,7 @@ export default function SearchKeyYouApp() {
               });
               await loadProjects();
             }}
+            onOpenScriptStudio={(req) => setScriptStudioRequest(req)}
           />
         )}
 
@@ -662,6 +672,55 @@ export default function SearchKeyYouApp() {
         onSearchTag={(tag) => {
           setOutlierExternalQuery(tag);
           setActiveTab("outliers");
+        }}
+        onOpenScriptStudio={(req) => {
+          setInspectTarget(null);
+          setScriptStudioRequest(req);
+        }}
+      />
+
+      {/* In-App Full Scriptwriter & Scene-by-Scene AI Image Prompt Studio Modal */}
+      <ScriptStudioModal
+        request={scriptStudioRequest}
+        projects={projects}
+        onClose={() => setScriptStudioRequest(null)}
+        onSaveScriptToProject={async ({
+          projectId,
+          pkg,
+        }: {
+          projectId: number;
+          pkg: GeneratedScriptPackage;
+        }) => {
+          const notes = [
+            `[ĐÃ VIẾT FULL KỊCH BẢN - ${pkg.estimatedDurationVi}]`,
+            `[Chữ Thumbnail]: "${pkg.thumbnailTextOverlay}"`,
+            `[Prompt Thumbnail]: ${pkg.thumbnailAiPromptEn}`,
+            `[Lời thoại mở đầu]: ${pkg.cleanVoiceoverText.slice(0, 420)}...`,
+            `[Tổng số cảnh ảnh AI]: ${pkg.scenes.length} cảnh`,
+          ].join("\n");
+
+          const res = await fetch("/api/projects", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "save_item",
+              projectId,
+              itemType: "keyword",
+              titleOrKeyword: pkg.titleTargetLang,
+              country: pkg.country,
+              notes,
+              status: "scripting",
+              metadata: { scriptPackage: pkg },
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setProjects(data.projects ?? []);
+            setSavedItems(data.items ?? []);
+            showToast(
+              "Đã lưu Kịch bản & Prompt Ảnh vào cột '2. Đang viết kịch bản'!"
+            );
+          }
         }}
       />
 

@@ -7,6 +7,7 @@ import type {
   OutlierVideoResult,
   ProjectRecord,
 } from "@/lib/types";
+import type { ScriptStudioInput } from "@/lib/script-studio-shared";
 import {
   buildInstantSmartStrategy,
   type VideoDirectionPlan,
@@ -26,6 +27,7 @@ import {
   Mic,
   RefreshCw,
   Sparkles,
+  Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -42,6 +44,7 @@ interface VideoDirectionAdvisorProps {
     notes: string;
     country: CountryCode;
   }) => Promise<void>;
+  onOpenScriptStudio: (req: ScriptStudioInput) => void;
 }
 
 function buildDirectionScriptPrompt(
@@ -78,6 +81,7 @@ export default function VideoDirectionAdvisor({
   keywords,
   projects,
   onSaveDirectionToProject,
+  onOpenScriptStudio,
 }: VideoDirectionAdvisorProps) {
   const [expanded, setExpanded] = useState(true);
   const [openWorkflowIds, setOpenWorkflowIds] = useState<Set<string>>(
@@ -419,57 +423,81 @@ export default function VideoDirectionAdvisor({
                     </div>
                   </div>
 
-                  {/* Card Footer: Copy Full Script Prompt + Save Direction to Kanban */}
-                  <div className="flex items-center gap-2 border-t border-white/[0.06] pt-3">
+                  {/* Card Footer: In-App Full Script & Storyboard + Copy Prompt + Save Direction */}
+                  <div className="space-y-2 border-t border-white/[0.06] pt-3">
                     <button
                       type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(
-                          buildDirectionScriptPrompt(plan, country)
-                        );
-                        setCopiedId(plan.id);
-                        setTimeout(() => setCopiedId(null), 1800);
-                      }}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#ef4444] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#dc2626]"
+                      onClick={() =>
+                        onOpenScriptStudio({
+                          titleOrTopic: plan.suggestedTitleTargetLang,
+                          country,
+                          strategyNameVi: plan.strategyNameVi,
+                          hook30sHintVi: plan.hook30sScriptVi,
+                          chaptersHintVi: plan.chaptersVi,
+                          thumbnailTextHint: plan.thumbnailTextTargetLang,
+                          thumbnailVisualHintVi: plan.thumbnailVisualGuideVi,
+                          lengthPreset: plan.targetDurationVi.includes("20")
+                            ? "docu_18m"
+                            : "midroll_10m",
+                        })
+                      }
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#ef4444] px-3 py-2.5 text-xs font-bold text-white transition hover:bg-[#dc2626]"
                     >
-                      {copiedId === plan.id ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          Đã chép Prompt!
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          Copy Prompt Kịch Bản
-                        </>
-                      )}
+                      <Wand2 className="h-3.5 w-3.5" />
+                      Viết Full Kịch Bản &amp; Xuất Prompt Ảnh AI
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const notes = [
-                          `[Chiến lược]: ${plan.strategyNameVi}`,
-                          `[Dịch tiêu đề]: ${plan.suggestedTitleVi}`,
-                          `[Chữ Thumbnail]: "${plan.thumbnailTextTargetLang}" — ${plan.thumbnailVisualGuideVi}`,
-                          `[Thời lượng]: ${plan.targetDurationVi}`,
-                          `[Hook 30s]: ${plan.hook30sScriptVi}`,
-                          `[Dàn ý]: ${plan.chaptersVi.join(" | ")}`,
-                        ].join("\n");
-                        await onSaveDirectionToProject({
-                          projectId: selectedProjectId,
-                          title: plan.suggestedTitleTargetLang,
-                          estimatedRpm: plan.estimatedRpm,
-                          notes,
-                          country,
-                        });
-                      }}
-                      title="Lưu hướng làm video này vào bảng Quản Lý Kênh"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#11161f] px-3 py-2 text-xs font-semibold text-[#10b981] transition hover:border-white/25"
-                    >
-                      <FolderPlus className="h-3.5 w-3.5" />
-                      Lưu Kênh
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(
+                            buildDirectionScriptPrompt(plan, country)
+                          );
+                          setCopiedId(plan.id);
+                          setTimeout(() => setCopiedId(null), 1800);
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#11161f] px-3 py-1.5 text-xs font-medium text-[#d0d7e2] transition hover:border-white/25 hover:text-white"
+                      >
+                        {copiedId === plan.id ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#10b981]" />
+                            Đã chép Prompt!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy Prompt ngoài
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const notes = [
+                            `[Chiến lược]: ${plan.strategyNameVi}`,
+                            `[Dịch tiêu đề]: ${plan.suggestedTitleVi}`,
+                            `[Chữ Thumbnail]: "${plan.thumbnailTextTargetLang}" — ${plan.thumbnailVisualGuideVi}`,
+                            `[Thời lượng]: ${plan.targetDurationVi}`,
+                            `[Hook 30s]: ${plan.hook30sScriptVi}`,
+                            `[Dàn ý]: ${plan.chaptersVi.join(" | ")}`,
+                          ].join("\n");
+                          await onSaveDirectionToProject({
+                            projectId: selectedProjectId,
+                            title: plan.suggestedTitleTargetLang,
+                            estimatedRpm: plan.estimatedRpm,
+                            notes,
+                            country,
+                          });
+                        }}
+                        title="Lưu hướng làm video này vào bảng Quản Lý Kênh"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#11161f] px-3 py-1.5 text-xs font-semibold text-[#10b981] transition hover:border-white/25"
+                      >
+                        <FolderPlus className="h-3.5 w-3.5" />
+                        Lưu Kênh
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

@@ -19,6 +19,7 @@ import {
   Square,
   Zap,
 } from "lucide-react";
+import type { ScriptStudioInput } from "@/lib/script-studio-shared";
 import { useEffect, useMemo, useState } from "react";
 import VideoDirectionAdvisor from "./VideoDirectionAdvisor";
 
@@ -39,6 +40,7 @@ interface KeywordExplorerTabProps {
     notes: string;
     country: CountryCode;
   }) => Promise<void>;
+  onOpenScriptStudio: (req: ScriptStudioInput) => void;
   onQuotaChanged: () => void;
 }
 
@@ -50,6 +52,7 @@ export default function KeywordExplorerTab({
   onInspectKeywordWithAi,
   onSaveKeywordToProject,
   onSaveDirectionToProject,
+  onOpenScriptStudio,
   onQuotaChanged,
 }: KeywordExplorerTabProps) {
   const [seed, setSeed] = useState("roman empire");
@@ -397,6 +400,7 @@ export default function KeywordExplorerTab({
           keywords={filteredItems}
           projects={projects}
           onSaveDirectionToProject={onSaveDirectionToProject}
+          onOpenScriptStudio={onOpenScriptStudio}
         />
       )}
 

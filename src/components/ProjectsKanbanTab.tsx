@@ -12,6 +12,7 @@ import type {
   ProjectRecord,
   SavedItemRecord,
 } from "@/lib/types";
+import type { ScriptStudioInput } from "@/lib/script-studio-shared";
 import {
   Check,
   Copy,
@@ -20,6 +21,7 @@ import {
   FolderKanban,
   Plus,
   Trash2,
+  Wand2,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -38,6 +40,7 @@ interface ProjectsKanbanTabProps {
     updates: { status?: KanbanStatus; notes?: string }
   ) => Promise<void>;
   onDeleteItem: (id: number) => Promise<void>;
+  onOpenScriptStudio: (req: ScriptStudioInput) => void;
 }
 
 const COLUMNS: Array<{
@@ -61,6 +64,7 @@ export default function ProjectsKanbanTab({
   onDeleteProject,
   onUpdateItem,
   onDeleteItem,
+  onOpenScriptStudio,
 }: ProjectsKanbanTabProps) {
   const [activeProjectId, setActiveProjectId] = useState<number | "all">("all");
   const [showNewForm, setShowNewForm] = useState(false);
@@ -337,6 +341,23 @@ export default function ProjectsKanbanTab({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() =>
+                            onOpenScriptStudio({
+                              titleOrTopic: item.titleOrKeyword,
+                              country: item.country,
+                              hook30sHintVi:
+                                item.aiAnalysis?.openingHook30sAnalysisVi,
+                              chaptersHintVi: item.aiAnalysis?.scriptOutlineVi,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded bg-[#ef4444] px-2 py-1 text-[11px] font-semibold text-white hover:bg-[#dc2626]"
+                        >
+                          <Wand2 className="h-3 w-3" />
+                          Viết Kịch Bản
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={async () => {
                             await navigator.clipboard.writeText(
                               buildMasterScriptPrompt({
@@ -348,7 +369,7 @@ export default function ProjectsKanbanTab({
                             setCopiedId(item.id);
                             setTimeout(() => setCopiedId(null), 1500);
                           }}
-                          className="inline-flex items-center gap-1 rounded bg-[#1f2837] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#ef4444]"
+                          className="inline-flex items-center gap-1 rounded bg-[#1f2837] px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20"
                         >
                           {copiedId === item.id ? (
                             <>
@@ -358,7 +379,7 @@ export default function ProjectsKanbanTab({
                           ) : (
                             <>
                               <Copy className="h-3 w-3" />
-                              AI Prompt
+                              Prompt
                             </>
                           )}
                         </button>

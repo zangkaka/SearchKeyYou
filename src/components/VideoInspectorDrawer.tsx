@@ -25,8 +25,10 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
+  Wand2,
   X,
 } from "lucide-react";
+import type { ScriptStudioInput } from "@/lib/script-studio-shared";
 import { useEffect, useState } from "react";
 
 export interface InspectTarget {
@@ -46,6 +48,7 @@ interface VideoInspectorDrawerProps {
     aiAnalysis: AIStudioAnalysis | null
   ) => Promise<void>;
   onSearchTag: (tag: string) => void;
+  onOpenScriptStudio: (req: ScriptStudioInput) => void;
 }
 
 export default function VideoInspectorDrawer({
@@ -54,6 +57,7 @@ export default function VideoInspectorDrawer({
   onClose,
   onSaveWithAnalysis,
   onSearchTag,
+  onOpenScriptStudio,
 }: VideoInspectorDrawerProps) {
   const [loading, setLoading] = useState(false);
   const [hiddenTags, setHiddenTags] = useState<string[]>([]);
@@ -251,36 +255,70 @@ export default function VideoInspectorDrawer({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                void copyText(
-                  "master_prompt",
-                  buildMasterScriptPrompt({
-                    titleOrKeyword: titleText,
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenScriptStudio({
+                    titleOrTopic:
+                      aiAnalysis?.replicatedIdeas?.[0]?.targetLangTitle ??
+                      titleText,
                     country: target.country,
-                    openingHook30s,
-                    aiAnalysis,
-                    targetMinutes: target.video
-                      ? Math.max(8, Math.round(target.video.durationSeconds / 60))
-                      : 12,
+                    hook30sHintVi:
+                      aiAnalysis?.openingHook30sAnalysisVi || openingHook30s,
+                    chaptersHintVi: aiAnalysis?.scriptOutlineVi,
+                    thumbnailTextHint:
+                      aiAnalysis?.replicatedIdeas?.[0]?.thumbnailTextTargetLang,
+                    thumbnailVisualHintVi:
+                      aiAnalysis?.replicatedIdeas?.[0]?.thumbnailConceptVi,
+                    lengthPreset:
+                      target.video && target.video.durationSeconds <= 180
+                        ? "shorts_60s"
+                        : target.video && target.video.durationSeconds > 1200
+                          ? "docu_18m"
+                          : "midroll_10m",
                   })
-                )
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#ef4444] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#dc2626]"
-            >
-              {copiedKey === "master_prompt" ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  Đã Copy Prompt Kịch Bản!
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy AI Script Prompt
-                </>
-              )}
-            </button>
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#ef4444] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#dc2626]"
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                Viết Full Kịch Bản &amp; Prompt Ảnh
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void copyText(
+                    "master_prompt",
+                    buildMasterScriptPrompt({
+                      titleOrKeyword: titleText,
+                      country: target.country,
+                      openingHook30s,
+                      aiAnalysis,
+                      targetMinutes: target.video
+                        ? Math.max(
+                            8,
+                            Math.round(target.video.durationSeconds / 60)
+                          )
+                        : 12,
+                    })
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#171e2a] px-2.5 py-1.5 text-xs font-medium text-[#d0d7e2] hover:text-white"
+              >
+                {copiedKey === "master_prompt" ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#10b981]" />
+                    Đã Copy Prompt!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Prompt
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {loading ? (
