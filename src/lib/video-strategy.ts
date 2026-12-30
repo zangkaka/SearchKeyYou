@@ -119,7 +119,9 @@ ${keywordContext}`;
 
     if (settings.provider === "gemini") {
       const requestedModel =
-        !settings.model || settings.model === "gemini-2.5-flash"
+        !settings.model ||
+        settings.model === "gemini-2.5-flash" ||
+        settings.model === "gemini-flash-latest"
           ? "gemini-3-flash-preview"
           : settings.model;
       const modelsToTry = Array.from(
@@ -127,47 +129,52 @@ ${keywordContext}`;
           requestedModel,
           "gemini-3-flash-preview",
           "gemini-flash-lite-latest",
-          "gemini-flash-latest",
         ])
       );
 
       for (const candidateModel of modelsToTry) {
+        const isLite = candidateModel.includes("lite");
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
           candidateModel
         )}:generateContent?key=${encodeURIComponent(settings.rawApiKey)}`;
 
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.72,
-              responseMimeType: "application/json",
-            },
-          }),
-          signal: AbortSignal.timeout(18000),
-        });
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+              generationConfig: {
+                temperature: 0.72,
+                responseMimeType: "application/json",
+                ...(!isLite ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              },
+            }),
+            signal: AbortSignal.timeout(16000),
+          });
 
-        if (res.ok) {
-          const data = (await res.json()) as {
-            candidates?: Array<{
-              content?: {
-                parts?: Array<{ text?: string; thought?: boolean }>;
-              };
-            }>;
-          };
-          const parts = data.candidates?.[0]?.content?.parts ?? [];
-          rawResponseText = parts
-            .filter((p) => !p.thought && typeof p.text === "string")
-            .map((p) => p.text)
-            .join("\n");
-          actualModelUsed = candidateModel;
-          if (rawResponseText.trim()) break;
-        }
-        if (![404, 429, 500, 503].includes(res.status)) {
-          throw new Error(`Gemini HTTP ${res.status}`);
+          if (res.ok) {
+            const data = (await res.json()) as {
+              candidates?: Array<{
+                content?: {
+                  parts?: Array<{ text?: string; thought?: boolean }>;
+                };
+              }>;
+            };
+            const parts = data.candidates?.[0]?.content?.parts ?? [];
+            rawResponseText = parts
+              .filter((p) => !p.thought && typeof p.text === "string")
+              .map((p) => p.text)
+              .join("\n");
+            actualModelUsed = candidateModel;
+            if (rawResponseText.trim()) break;
+          }
+          if (![400, 404, 429, 500, 503].includes(res.status)) {
+            throw new Error(`Gemini HTTP ${res.status}`);
+          }
+        } catch {
+          // Try next fast fallback model
         }
       }
     } else {
